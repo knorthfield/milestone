@@ -14,6 +14,29 @@ the driver sends by email with one tap.
 - The approved build plan is in
   `~/.claude/plans/automatic-mileage-tracker-like-reflective-wozniak-of-fa480474-0982-41ac-83ab-375492835074.md`.
 
+## Structure
+
+- `Milestone/Model/JourneyDetector.swift`: a Codable value-type state machine. Location samples go
+  in, journeys come out. All thresholds (driving speed, stop radius, stop time) are constants here.
+- `Milestone/Model/LocationRecorder.swift`: the only type that uses CoreLocation and CoreMotion.
+  Parked: significant-location-change monitoring only, which also makes iOS start the app again.
+  After a wake, or when the app comes to the front, GPS is on for 3 minutes ("watching") and its
+  samples go to the detector. GPS stays on during a drive and until the journey has its place names,
+  because iOS suspends the app when GPS stops. CoreMotion deletes a journey made on foot, and gives
+  a cycle ride to the bicycle (or deletes the ride when the driver has no bicycle).
+- `Milestone/Model/MileageRates.swift`: the HMRC table and `claims(for:vehicles:)`. The band is
+  counted in date order across all cars and vans, so a claim depends on the earlier journeys.
+- `Milestone/Model/Store.swift`: `@MainActor @Observable` state, saved as JSON in Application
+  Support. `claims` is calculated again at each save.
+- `Milestone/Model/MonthlyReport.swift`, `ReportPDF.swift`: the report rules and the A4 PDF.
+  `Month` and all report dates use UK time (`MileageRates.ukCalendar`), not the phone's time zone.
+- `Milestone/Model/ReportNotifier.swift`: the app cannot run code at the end of a month. When the
+  current month is complete, the notification is scheduled for 09:00 on the first day of the next
+  month, and it is removed if a new drive arrives that is not classified.
+- `Milestone/Views/`: `JourneyListView` (main screen), `JourneyDetailView`, `ReportView` (PDF,
+  Mail, share), `SettingsView`, `VehicleEditView`, `OnboardingView`.
+- The start argument `-demoData` gives example data in a temporary store (`DemoData.swift`).
+
 ## Decisions
 
 - No Xero connection. Xero has no public API for mileage claims (Xero Expenses has no API, and
@@ -21,7 +44,9 @@ the driver sends by email with one tap.
   refused on 2026-12-06. The PDF report replaces it. The report can go to the Xero bills email
   address; confirm that address in Xero before the app or its store text depends on it.
 - The driver's own vehicles only (car, van, motorcycle, bicycle). No company cars and no advisory
-  fuel rates.
+  fuel rates. A vehicle has only a type (for the rate) and a free name.
+- iOS cannot send an email without the driver's action. The report opens in a Mail screen that is
+  already filled in, and the driver taps Send. The share sheet is the alternative.
 - Not in version 1: manual journeys, merge or split of journeys, route maps, automatic
   classification, iCloud sync, CSV export.
 
@@ -43,8 +68,17 @@ again before you change a rate.
 - `scripts/build.sh`, `scripts/run.sh`, `scripts/test.sh`. The scripts always exit 0: read the
   output (`** BUILD SUCCEEDED **`, `✘`, `** TEST FAILED **`). Do not chain a commit after them
   with `&&`.
-- One test: `scripts/test.sh -only-testing:MilestoneTests/<suite or function name>`.
-- Tests use Swift Testing.
+- One test: `scripts/test.sh -only-testing:MilestoneTests/<suite name>`.
+- Tests use Swift Testing. `ukDate` and `journey(on:miles:…)` in `MileageRatesTests.swift` are the
+  shared test helpers.
+- `scripts/run.sh -demoData` starts the app with example data. `simctl` cannot tap, so to test the
+  real store, write `store.json` into the app container (`xcrun simctl get_app_container <udid>
+  com.krisnorthfield.milestone data`, then `Library/Application Support/`).
+- A drive in the simulator: `xcrun simctl privacy <udid> grant location-always
+  com.krisnorthfield.milestone`, then `xcrun simctl location <udid> start --speed=15 --interval=1
+  <lat,lon> <lat,lon>`. The journey appears 5 minutes after the route ends.
+- The simulator cannot test the background start after iOS closes the app, CoreMotion data or
+  Mail. Those need a real iPhone.
 - Xcode 27.1 has no Simulator app. The simulator window is DeviceHub
   (`Xcode.app/Contents/Applications/DeviceHub.app`).
 - If `xcodebuild` or `simctl` stays idle at 0% CPU, CoreSimulator is stuck: restart the Mac.
