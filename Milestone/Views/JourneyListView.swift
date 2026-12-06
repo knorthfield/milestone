@@ -3,6 +3,7 @@ import SwiftUI
 /// The main screen: the drives to classify, then the classified drives by month.
 struct JourneyListView: View {
     @Environment(Store.self) private var store
+    @Environment(ReportNotifier.self) private var notifier
     @State private var selectedJourney: Journey?
     @State private var isShowingSettings = false
 
@@ -17,6 +18,7 @@ struct JourneyListView: View {
     }
 
     var body: some View {
+        @Bindable var notifier = notifier
         List {
             if !unclassified.isEmpty {
                 Section("To classify") {
@@ -27,6 +29,7 @@ struct JourneyListView: View {
             }
             ForEach(classifiedByMonth, id: \.month) { group in
                 Section {
+                    ReportRow(month: group.month)
                     ForEach(group.journeys) { journey in
                         JourneyRow(journey: journey) { selectedJourney = journey }
                     }
@@ -46,8 +49,30 @@ struct JourneyListView: View {
             Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
         }
         .navigationDestination(item: $selectedJourney) { JourneyDetailView(journey: $0) }
+        .navigationDestination(item: $notifier.openedMonth) { ReportView(month: $0) }
+        .onChange(of: store.journeys, initial: true) { notifier.update(for: store) }
         .sheet(isPresented: $isShowingSettings) {
             NavigationStack { SettingsView() }
+        }
+    }
+}
+
+/// The link to the report of a month that is over and complete.
+private struct ReportRow: View {
+    @Environment(Store.self) private var store
+    let month: Month
+
+    var body: some View {
+        if month < Month(of: .now), MonthlyReport.isComplete(month, journeys: store.journeys) {
+            NavigationLink {
+                ReportView(month: month)
+            } label: {
+                if store.sentMonths.contains(month) {
+                    Label("Report sent", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                } else {
+                    Label("Send the report", systemImage: "envelope.fill").foregroundStyle(.tint).fontWeight(.semibold)
+                }
+            }
         }
     }
 }

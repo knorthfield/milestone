@@ -22,6 +22,16 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Milestone uses your location in the background to record each drive automatically, also when the app is closed.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Milestone uses your location to record the start, the end and the distance of each drive.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Milestone uses motion data to tell a drive from a walk.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

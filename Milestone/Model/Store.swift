@@ -11,6 +11,8 @@ final class Store {
         var driverName = ""
         var reportRecipient = ""
         var sentMonths: Set<Month> = []
+        var notifiedMonths: Set<Month> = []
+        var scheduledReportMonth: Month?
         var hasCompletedOnboarding = false
     }
 
@@ -20,6 +22,10 @@ final class Store {
     /// The claim for each business journey.
     private(set) var claims: [Journey.ID: MileageRates.Claim] = [:]
     private(set) var sentMonths: Set<Month>
+    /// The months for which the "report is ready" notification was shown.
+    var notifiedMonths: Set<Month> { didSet { save() } }
+    /// The month for which that notification is scheduled for the first day of the next month.
+    var scheduledReportMonth: Month? { didSet { save() } }
     var defaultVehicleID: Vehicle.ID? { didSet { save() } }
     var driverName: String { didSet { save() } }
     var reportRecipient: String { didSet { save() } }
@@ -36,6 +42,8 @@ final class Store {
         driverName = saved.driverName
         reportRecipient = saved.reportRecipient
         sentMonths = saved.sentMonths
+        notifiedMonths = saved.notifiedMonths
+        scheduledReportMonth = saved.scheduledReportMonth
         hasCompletedOnboarding = saved.hasCompletedOnboarding
         claims = MileageRates.claims(for: journeys, vehicles: vehicles)
     }
@@ -44,6 +52,7 @@ final class Store {
         claims = MileageRates.claims(for: journeys, vehicles: vehicles)
         let saved = Saved(journeys: journeys, vehicles: vehicles, defaultVehicleID: defaultVehicleID,
                           driverName: driverName, reportRecipient: reportRecipient, sentMonths: sentMonths,
+                          notifiedMonths: notifiedMonths, scheduledReportMonth: scheduledReportMonth,
                           hasCompletedOnboarding: hasCompletedOnboarding)
         try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(saved).write(to: fileURL, options: .atomic)
@@ -110,6 +119,14 @@ final class Store {
     }
 
     // MARK: Reports
+
+    func report(for month: Month) -> MonthlyReport {
+        MonthlyReport(month: month, journeys: journeys, vehicles: vehicles)
+    }
+
+    func readyMonths(now: Date = .now) -> [Month] {
+        MonthlyReport.readyMonths(journeys: journeys, sentMonths: sentMonths, now: now)
+    }
 
     func markReportSent(for month: Month) {
         sentMonths.insert(month)

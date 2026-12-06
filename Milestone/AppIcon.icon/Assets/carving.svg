@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <path d="M446 462 L524 392 H566 V618 H614 V660 H430 V618 H494 V470 L470 492 Z" fill="#1f3d2b"/>
+  <g fill="none" stroke="#1f3d2b" stroke-width="16" stroke-linejoin="miter" stroke-linecap="butt">
+    <path d="M397 798 V728 L429 770 L461 728 V798"/>
+    <path d="M495 728 V798"/>
+    <path d="M529 720 V790 H573"/>
+    <path d="M643 728 H599 V790 H643 M599 759 H635"/>
+  </g>
+</svg>

@@ -19,6 +19,10 @@ struct Month: Hashable, Codable, Comparable {
         (left.year, left.month) < (right.year, right.month)
     }
 
+    var next: Month {
+        month == 12 ? Month(year: year + 1, month: 1) : Month(year: year, month: month + 1)
+    }
+
     /// For example "November 2026".
     var title: String {
         let firstDay = MileageRates.ukCalendar.date(from: DateComponents(year: year, month: month, day: 1))!
