@@ -1,12 +1,12 @@
 import Foundation
 
 /// One drive, from the first movement to the last.
-struct Journey: Codable, Identifiable, Equatable {
+struct Journey: Codable, Identifiable, Hashable {
     enum Classification: String, Codable {
         case personal, business
     }
 
-    struct Place: Codable, Equatable {
+    struct Place: Codable, Hashable {
         var latitude: Double
         var longitude: Double
         /// Empty until the place name is found.

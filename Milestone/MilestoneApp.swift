@@ -2,9 +2,14 @@ import SwiftUI
 
 @main
 struct MilestoneApp: App {
+    @State private var store = ProcessInfo.processInfo.arguments.contains("-demoData") ? DemoData.store() : Store()
+
     var body: some Scene {
         WindowGroup {
-            Text("Milestone")
+            NavigationStack {
+                JourneyListView()
+            }
+            .environment(store)
         }
     }
 }

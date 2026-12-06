@@ -1,0 +1,118 @@
+import Foundation
+import Observation
+
+/// The app's state: the journeys, the vehicles and the settings. Saved as JSON.
+@MainActor @Observable
+final class Store {
+    private struct Saved: Codable {
+        var journeys: [Journey] = []
+        var vehicles: [Vehicle] = []
+        var defaultVehicleID: Vehicle.ID?
+        var driverName = ""
+        var reportRecipient = ""
+        var sentMonths: Set<Month> = []
+        var hasCompletedOnboarding = false
+    }
+
+    /// Newest first.
+    private(set) var journeys: [Journey]
+    private(set) var vehicles: [Vehicle]
+    /// The claim for each business journey.
+    private(set) var claims: [Journey.ID: MileageRates.Claim] = [:]
+    private(set) var sentMonths: Set<Month>
+    var defaultVehicleID: Vehicle.ID? { didSet { save() } }
+    var driverName: String { didSet { save() } }
+    var reportRecipient: String { didSet { save() } }
+    var hasCompletedOnboarding: Bool { didSet { save() } }
+
+    private let fileURL: URL
+
+    init(fileURL: URL = URL.applicationSupportDirectory.appending(path: "store.json")) {
+        self.fileURL = fileURL
+        let saved = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
+        journeys = saved.journeys
+        vehicles = saved.vehicles
+        defaultVehicleID = saved.defaultVehicleID
+        driverName = saved.driverName
+        reportRecipient = saved.reportRecipient
+        sentMonths = saved.sentMonths
+        hasCompletedOnboarding = saved.hasCompletedOnboarding
+        claims = MileageRates.claims(for: journeys, vehicles: vehicles)
+    }
+
+    private func save() {
+        claims = MileageRates.claims(for: journeys, vehicles: vehicles)
+        let saved = Saved(journeys: journeys, vehicles: vehicles, defaultVehicleID: defaultVehicleID,
+                          driverName: driverName, reportRecipient: reportRecipient, sentMonths: sentMonths,
+                          hasCompletedOnboarding: hasCompletedOnboarding)
+        try? FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(saved).write(to: fileURL, options: .atomic)
+    }
+
+    // MARK: Journeys
+
+    /// Adds a new journey. A journey with no vehicle gets the default vehicle.
+    func add(_ journey: Journey) {
+        var journey = journey
+        journey.vehicleID = journey.vehicleID ?? defaultVehicle?.id
+        journeys.append(journey)
+        journeys.sort { $0.start > $1.start }
+        save()
+    }
+
+    func update(_ journey: Journey) {
+        guard let index = journeys.firstIndex(where: { $0.id == journey.id }) else { return }
+        journeys[index] = journey
+        save()
+    }
+
+    func classify(_ journey: Journey, as classification: Journey.Classification?) {
+        var journey = journey
+        journey.classification = classification
+        update(journey)
+    }
+
+    func delete(_ journey: Journey) {
+        journeys.removeAll { $0.id == journey.id }
+        save()
+    }
+
+    // MARK: Vehicles
+
+    var defaultVehicle: Vehicle? {
+        vehicles.first { $0.id == defaultVehicleID } ?? vehicles.first
+    }
+
+    func vehicle(for journey: Journey) -> Vehicle? {
+        vehicles.first { $0.id == journey.vehicleID }
+    }
+
+    /// Adds the vehicle, or replaces the vehicle with the same ID.
+    func save(_ vehicle: Vehicle) {
+        if let index = vehicles.firstIndex(where: { $0.id == vehicle.id }) {
+            vehicles[index] = vehicle
+        } else {
+            vehicles.append(vehicle)
+        }
+        save()
+    }
+
+    /// A vehicle with journeys cannot be deleted, because its journeys need its rate.
+    func canDelete(_ vehicle: Vehicle) -> Bool {
+        !journeys.contains { $0.vehicleID == vehicle.id }
+    }
+
+    func delete(_ vehicle: Vehicle) {
+        guard canDelete(vehicle) else { return }
+        vehicles.removeAll { $0.id == vehicle.id }
+        if defaultVehicleID == vehicle.id { defaultVehicleID = nil }
+        save()
+    }
+
+    // MARK: Reports
+
+    func markReportSent(for month: Month) {
+        sentMonths.insert(month)
+        save()
+    }
+}

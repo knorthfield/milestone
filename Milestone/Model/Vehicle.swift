@@ -1,7 +1,7 @@
 import Foundation
 
 /// A vehicle that the driver owns. The kind selects the HMRC rate; the name is free text.
-struct Vehicle: Codable, Identifiable, Equatable {
+struct Vehicle: Codable, Identifiable, Hashable {
     enum Kind: String, Codable, CaseIterable, Identifiable {
         case car, van, motorcycle, bicycle
 
