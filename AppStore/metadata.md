@@ -1,6 +1,6 @@
 # App Store metadata
 
-DRAFT. Kris has not approved this text. Do not send it to App Store Connect before he does.
+Kris approved this text on 2026-12-07. Show him each change before it goes to App Store Connect.
 
 ## Name (30)
 Milestone: Mileage Tracker
