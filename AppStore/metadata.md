@@ -1,6 +1,7 @@
 # App Store metadata
 
-Kris approved this text on 2026-12-07. Show him each change before it goes to App Store Connect.
+Kris approved this text on 2026-12-07, and the route map changes on 2026-12-10 (with the plan for
+the map of each drive). Show him each change before it goes to App Store Connect.
 
 ## Name (30)
 Milestone: Mileage Tracker
@@ -16,7 +17,7 @@ Milestone records your drives automatically, so your mileage claim is ready at t
 
 AUTOMATIC
 • Milestone records each drive in the background. You do not start or stop it.
-• Each drive shows the start, the end, the time and the miles.
+• Each drive shows a map of the route, the start, the end, the time and the miles.
 
 ONE TAP FOR EACH DRIVE
 • Tap Personal or Business.
@@ -64,10 +65,10 @@ Data Not Collected.
 ## Review notes
 1. Purpose: Milestone is a mileage log for UK drivers who use their own vehicle for business. It records each drive automatically and calculates the claim at the UK tax authority's approved mileage rates.
 
-2. Background location: the app needs "Always" location access because its function is to record a drive when the app is closed and the phone is in the driver's pocket. When the phone is parked, the app uses only significant-location-change monitoring. GPS is on only during a drive. The app keeps the start, the end and the distance of each drive on the device, and sends nothing to a server.
+2. Background location: the app needs "Always" location access because its function is to record a drive when the app is closed and the phone is in the driver's pocket. When the phone is parked, the app uses only significant-location-change monitoring. GPS is on only during a drive. The app keeps the start, the end, the distance and the route of each drive on the device, and sends nothing to a server.
 
 3. Instructions: on the first screen, choose a vehicle type and tap Continue, then allow Location (Always), Motion and Notifications. Drive for more than 0.3 miles. The drive appears 5 minutes after the vehicle stops. Tap Personal or Business. In the month after, the month shows "Send the report", which opens the PDF and the Mail screen.
 
 4. No sign-in and no account.
 
-5. External services: Apple Maps only, to get the address of the start and the end of each drive.
+5. External services: Apple Maps only, to get the address of the start and the end of each drive and to show the map.

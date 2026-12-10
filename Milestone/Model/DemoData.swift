@@ -18,6 +18,12 @@ enum DemoData {
             .init(latitude: 53.992, longitude: -1.541, name: "Harrogate"),
             .init(latitude: 53.795, longitude: -1.752, name: "Bradford"),
         ]
+        // A point on the road between Leeds and each other place, so that the map shows a route.
+        let roadPoints: [Int: RoutePoint] = [
+            1: RoutePoint(latitude: 53.884, longitude: -1.262),
+            2: RoutePoint(latitude: 53.900, longitude: -1.512),
+            3: RoutePoint(latitude: 53.812, longitude: -1.663),
+        ]
         let calendar = MileageRates.ukCalendar
         let startOfThisMonth = calendar.dateInterval(of: .month, for: .now)!.start
         // Day offsets from the start of this month. Negative days are in the month before.
@@ -35,10 +41,12 @@ enum DemoData {
         ]
         for trip in trips {
             let start = calendar.date(byAdding: DateComponents(day: trip.day, hour: trip.hour, minute: 14), to: startOfThisMonth)!
+            let route = [places[trip.from], places[trip.to]].map { RoutePoint(latitude: $0.latitude, longitude: $0.longitude) }
             store.add(Journey(start: start, end: start.addingTimeInterval(trip.miles * 110),
                               startPlace: places[trip.from], endPlace: places[trip.to],
                               distanceMetres: trip.miles * 1609.344, classification: trip.classification,
-                              vehicleID: car.id, purpose: trip.purpose))
+                              vehicleID: car.id, purpose: trip.purpose),
+                      route: [route[0], roadPoints[max(trip.from, trip.to)]!, route[1]])
         }
         return store
     }

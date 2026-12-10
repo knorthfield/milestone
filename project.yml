@@ -12,7 +12,7 @@ settings:
   base:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     CODE_SIGN_STYLE: Automatic
     # xcodegen does not set this; without it Color.accentColor is system blue.
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -33,7 +33,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [location]
-        NSLocationWhenInUseUsageDescription: Milestone uses your location to record the start, the end and the distance of each drive.
+        NSLocationWhenInUseUsageDescription: Milestone uses your location to record the start, the end, the distance and the route of each drive.
         NSLocationAlwaysAndWhenInUseUsageDescription: Milestone uses your location in the background to record each drive automatically, also when the app is closed.
         NSMotionUsageDescription: Milestone uses motion data to tell a drive from a walk.
     settings:

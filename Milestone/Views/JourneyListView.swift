@@ -101,6 +101,11 @@ private struct JourneyRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            JourneyMapView(journey: journey)
+                .frame(height: 120)
+                .clipShape(.rect(cornerRadius: 12))
+                .contentShape(Rectangle())
+                .onTapGesture(perform: open)
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(journey.routeText).font(.headline)

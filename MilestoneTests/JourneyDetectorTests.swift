@@ -22,6 +22,10 @@ struct Route {
     }
 
     func journeys() -> [Journey] {
+        journeysWithRoutes().map(\.journey)
+    }
+
+    func journeysWithRoutes() -> [(journey: Journey, route: [RoutePoint])] {
         var detector = JourneyDetector()
         return samples.compactMap { detector.add($0) }
     }
@@ -94,7 +98,7 @@ struct JourneyDetectorTests {
         route.move(seconds: 300, speed: 15)
         for sample in route.samples { #expect(detector.add(sample) == nil) }
         #expect(detector.isDriving)
-        #expect(abs((detector.finish()?.distanceMetres ?? 0) - 4500) < 50)
+        #expect(abs((detector.finish()?.journey.distanceMetres ?? 0) - 4500) < 50)
         #expect(!detector.isDriving)
     }
 
@@ -104,6 +108,34 @@ struct JourneyDetectorTests {
         route.move(seconds: 300, speed: 15)
         for sample in route.samples { _ = detector.add(sample) }
         var loaded = try JSONDecoder().decode(JourneyDetector.self, from: JSONEncoder().encode(detector))
-        #expect(abs((loaded.finish()?.distanceMetres ?? 0) - 4500) < 50)
+        let result = loaded.finish()
+        let finished = try #require(result)
+        #expect(abs(finished.journey.distanceMetres - 4500) < 50)
+        #expect(finished.route.count == 76)
+    }
+
+    @Test func routeGoesFromTheStartToTheEndWithSpacedPoints() throws {
+        var route = Route()
+        route.move(seconds: 60, speed: 0)
+        route.move(seconds: 600, speed: 15)
+        route.move(seconds: 360, speed: 0)
+        let (journey, points) = try #require(route.journeysWithRoutes().first)
+        #expect(points.first == RoutePoint(latitude: journey.startPlace.latitude, longitude: journey.startPlace.longitude))
+        #expect(points.last == RoutePoint(latitude: journey.endPlace.latitude, longitude: journey.endPlace.longitude))
+        // 9,000 m with a point each 60 m (the first sample at 15 m/s that is 50 m or more away).
+        #expect(points.count == 151)
+        let metresBetweenPoints = zip(points, points.dropFirst()).map { ($1.latitude - $0.latitude) * 111_195 }
+        #expect(metresBetweenPoints.allSatisfy { $0 >= 49 })
+    }
+
+    @Test func secondJourneyDoesNotContainTheRouteOfTheFirst() {
+        var route = Route()
+        route.move(seconds: 300, speed: 15)
+        route.move(seconds: 360, speed: 0)
+        route.move(seconds: 200, speed: 20)
+        route.move(seconds: 360, speed: 0)
+        let routes = route.journeysWithRoutes().map(\.route)
+        #expect(routes.count == 2)
+        #expect(routes[1].first?.latitude ?? 0 >= routes[0].last?.latitude ?? 0)
     }
 }

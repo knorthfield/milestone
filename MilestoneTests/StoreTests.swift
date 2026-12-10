@@ -50,6 +50,18 @@ struct StoreTests {
         #expect(store.claims.isEmpty)
     }
 
+    @Test func routeSurvivesSaveAndLoadAndIsDeletedWithItsJourney() {
+        let store = Store(fileURL: fileURL)
+        let route = [RoutePoint(latitude: 53.801, longitude: -1.549), RoutePoint(latitude: 53.96, longitude: -1.087)]
+        store.add(journey(on: ukDate(2026, 11, 3), miles: 10, classification: nil), route: route)
+        store.add(journey(on: ukDate(2026, 11, 4), miles: 10, classification: nil))
+        let withRoute = store.journeys[1]
+        #expect(Store(fileURL: fileURL).route(for: withRoute) == route)
+        #expect(store.route(for: store.journeys[0]).isEmpty)
+        store.delete(withRoute)
+        #expect(store.route(for: withRoute).isEmpty)
+    }
+
     @Test func vehicleWithJourneysCannotBeDeleted() {
         let store = Store(fileURL: fileURL)
         let car = Vehicle(name: "Red car", kind: .car)

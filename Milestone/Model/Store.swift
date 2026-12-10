@@ -32,9 +32,12 @@ final class Store {
     var hasCompletedOnboarding: Bool { didSet { save() } }
 
     private let fileURL: URL
+    /// The folder with the driven route of each journey, one file for each journey.
+    private let routesFolderURL: URL
 
     init(fileURL: URL = URL.applicationSupportDirectory.appending(path: "store.json")) {
         self.fileURL = fileURL
+        routesFolderURL = fileURL.deletingLastPathComponent().appending(path: "\(fileURL.lastPathComponent)-routes")
         let saved = (try? Data(contentsOf: fileURL)).flatMap { try? JSONDecoder().decode(Saved.self, from: $0) } ?? Saved()
         journeys = saved.journeys
         vehicles = saved.vehicles
@@ -61,9 +64,14 @@ final class Store {
     // MARK: Journeys
 
     /// Adds a new journey. A journey with no vehicle gets the default vehicle.
-    func add(_ journey: Journey) {
+    /// The route is not part of the journey: it stays in its own file.
+    func add(_ journey: Journey, route: [RoutePoint] = []) {
         var journey = journey
         journey.vehicleID = journey.vehicleID ?? defaultVehicle?.id
+        if !route.isEmpty {
+            try? FileManager.default.createDirectory(at: routesFolderURL, withIntermediateDirectories: true)
+            try? JSONEncoder().encode(route).write(to: routeFileURL(for: journey), options: .atomic)
+        }
         journeys.append(journey)
         journeys.sort { $0.start > $1.start }
         save()
@@ -83,7 +91,18 @@ final class Store {
 
     func delete(_ journey: Journey) {
         journeys.removeAll { $0.id == journey.id }
+        try? FileManager.default.removeItem(at: routeFileURL(for: journey))
         save()
+    }
+
+    /// The driven route, or no points for a journey that was recorded without a route.
+    func route(for journey: Journey) -> [RoutePoint] {
+        (try? Data(contentsOf: routeFileURL(for: journey)))
+            .flatMap { try? JSONDecoder().decode([RoutePoint].self, from: $0) } ?? []
+    }
+
+    private func routeFileURL(for journey: Journey) -> URL {
+        routesFolderURL.appending(path: "\(journey.id.uuidString).json")
     }
 
     // MARK: Vehicles

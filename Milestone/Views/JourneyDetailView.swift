@@ -10,6 +10,11 @@ struct JourneyDetailView: View {
     var body: some View {
         Form {
             Section {
+                JourneyMapView(journey: journey, isInteractive: true)
+                    .frame(height: 240)
+                    .listRowInsets(EdgeInsets())
+            }
+            Section {
                 LabeledContent("From", value: journey.startPlace.name.isEmpty ? "Unknown place" : journey.startPlace.name)
                 LabeledContent("To", value: journey.endPlace.name.isEmpty ? "Unknown place" : journey.endPlace.name)
                 LabeledContent("Start", value: journey.startText)

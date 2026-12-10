@@ -78,8 +78,8 @@ final class LocationRecorder: NSObject, CLLocationManagerDelegate {
     private func receive(_ samples: [LocationSample]) {
         startWatching()
         for sample in samples {
-            if let journey = detector.add(sample) {
-                finish(journey)
+            if let (journey, route) = detector.add(sample) {
+                finish(journey, route: route)
             }
         }
         if detector.isDriving, Date.now.timeIntervalSince(lastDetectorSave) >= 60 {
@@ -91,8 +91,8 @@ final class LocationRecorder: NSObject, CLLocationManagerDelegate {
 
     /// Saves the journey immediately, then checks the travel mode and finds the place names.
     /// GPS stays on until this is complete, because iOS suspends the app when GPS stops.
-    private func finish(_ journey: Journey) {
-        store.add(journey)
+    private func finish(_ journey: Journey, route: [RoutePoint]) {
+        store.add(journey, route: route)
         try? FileManager.default.removeItem(at: detectorFileURL)
         watchStart = .now
         unfinishedJourneys += 1

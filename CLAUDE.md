@@ -17,7 +17,8 @@ the driver sends by email with one tap.
 ## Structure
 
 - `Milestone/Model/JourneyDetector.swift`: a Codable value-type state machine. Location samples go
-  in, journeys come out. All thresholds (driving speed, stop radius, stop time) are constants here.
+  in, journeys come out, each with its route (one `RoutePoint` each 50 m). All thresholds (driving
+  speed, stop radius, stop time) are constants here.
 - `Milestone/Model/LocationRecorder.swift`: the only type that uses CoreLocation and CoreMotion.
   Parked: significant-location-change monitoring only, which also makes iOS start the app again.
   After a wake, or when the app comes to the front, GPS is on for 3 minutes ("watching") and its
@@ -27,14 +28,16 @@ the driver sends by email with one tap.
 - `Milestone/Model/MileageRates.swift`: the HMRC table and `claims(for:vehicles:)`. The band is
   counted in date order across all cars and vans, so a claim depends on the earlier journeys.
 - `Milestone/Model/Store.swift`: `@MainActor @Observable` state, saved as JSON in Application
-  Support. `claims` is calculated again at each save.
+  Support. `claims` is calculated again at each save. The route of a journey is not in `Journey`:
+  it is in its own file, `store.json-routes/<journey id>.json`, so that `store.json` stays small.
 - `Milestone/Model/MonthlyReport.swift`, `ReportPDF.swift`: the report rules and the A4 PDF.
   `Month` and all report dates use UK time (`MileageRates.ukCalendar`), not the phone's time zone.
 - `Milestone/Model/ReportNotifier.swift`: the app cannot run code at the end of a month. When the
   current month is complete, the notification is scheduled for 09:00 on the first day of the next
   month, and it is removed if a new drive arrives that is not classified.
-- `Milestone/Views/`: `JourneyListView` (main screen), `JourneyDetailView`, `ReportView` (PDF,
-  Mail, share), `SettingsView`, `VehicleEditView`, `OnboardingView`.
+- `Milestone/Views/`: `JourneyListView` (main screen), `JourneyDetailView`, `JourneyMapView` (the
+  route map in each list row and on the detail screen), `ReportView` (PDF, Mail, share),
+  `SettingsView`, `VehicleEditView`, `OnboardingView`.
 - The start argument `-demoData` gives example data in a temporary store (`DemoData.swift`).
 
 ## Decisions
@@ -47,8 +50,11 @@ the driver sends by email with one tap.
   fuel rates. A vehicle has only a type (for the rate) and a free name.
 - iOS cannot send an email without the driver's action. The report opens in a Mail screen that is
   already filled in, and the driver taps Send. The share sheet is the alternative.
-- Not in version 1: manual journeys, merge or split of journeys, route maps, automatic
-  classification, iCloud sync, CSV export.
+- Each drive shows a map of the driven route (Kris, 2026-12-10: the addresses alone were not
+  clear). The route stays on the phone and is not in the PDF report. A drive that was recorded
+  before this change has no route and shows only the start and the end.
+- Not in version 1: manual journeys, merge or split of journeys, automatic classification,
+  iCloud sync, CSV export.
 
 ## HMRC rates
 

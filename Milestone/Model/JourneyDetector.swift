@@ -21,6 +21,17 @@ struct LocationSample: Codable, Equatable {
     var place: Journey.Place { .init(latitude: latitude, longitude: longitude) }
 }
 
+/// One point of the driven route, rounded to approximately 1 metre.
+struct RoutePoint: Codable, Equatable {
+    var latitude: Double
+    var longitude: Double
+
+    init(latitude: Double, longitude: Double) {
+        self.latitude = (latitude * 100_000).rounded() / 100_000
+        self.longitude = (longitude * 100_000).rounded() / 100_000
+    }
+}
+
 /// Finds drives in a stream of location samples.
 /// It is Codable so that a drive in progress is not lost when iOS closes the app.
 struct JourneyDetector: Codable {
@@ -36,16 +47,20 @@ struct JourneyDetector: Codable {
     /// Smaller movements are GPS noise and add no distance.
     static let noiseDistance = 15.0
     static let shortestJourney = 0.3 * 1609.344
+    /// The route keeps one point each time the vehicle is this far from the last kept point.
+    static let routeSpacing = 50.0
 
     private var start: LocationSample?
     private var lastCounted: LocationSample?
     private var stopAnchor: LocationSample?
+    private var lastRouteSample: LocationSample?
+    private var route: [RoutePoint] = []
     private var distance = 0.0
     private var fastSamples = 0
     private(set) var isDriving = false
 
-    /// Gives a journey when this sample completes one.
-    mutating func add(_ sample: LocationSample) -> Journey? {
+    /// Gives a journey and its route when this sample completes one.
+    mutating func add(_ sample: LocationSample) -> (journey: Journey, route: [RoutePoint])? {
         guard sample.accuracy >= 0, sample.accuracy <= Self.worstAccuracy else { return nil }
         guard start != nil, let lastCounted, let stopAnchor else {
             begin(at: sample)
@@ -68,6 +83,9 @@ struct JourneyDetector: Codable {
         if sample.distance(to: lastCounted) >= Self.noiseDistance {
             distance += sample.distance(to: lastCounted)
             self.lastCounted = sample
+            if let lastRouteSample, sample.distance(to: lastRouteSample) >= Self.routeSpacing {
+                addToRoute(sample)
+            }
         }
         guard isDriving else { return nil }
 
@@ -80,17 +98,26 @@ struct JourneyDetector: Codable {
     }
 
     /// Ends the drive in progress, for example when no more samples will come.
-    mutating func finish() -> Journey? {
+    mutating func finish() -> (journey: Journey, route: [RoutePoint])? {
         defer { self = JourneyDetector() }
         guard isDriving, let start, let end = lastCounted, distance >= Self.shortestJourney else { return nil }
-        return Journey(start: start.time, end: end.time, startPlace: start.place, endPlace: end.place,
-                       distanceMetres: distance)
+        if end != lastRouteSample { addToRoute(end) }
+        let journey = Journey(start: start.time, end: end.time, startPlace: start.place, endPlace: end.place,
+                              distanceMetres: distance)
+        return (journey, route)
+    }
+
+    private mutating func addToRoute(_ sample: LocationSample) {
+        route.append(RoutePoint(latitude: sample.latitude, longitude: sample.longitude))
+        lastRouteSample = sample
     }
 
     private mutating func begin(at sample: LocationSample) {
         start = sample
         lastCounted = sample
         stopAnchor = sample
+        route = []
+        addToRoute(sample)
         distance = 0
         fastSamples = 0
     }
